@@ -1,20 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Discovery Engine — Personalized Recommendations</title>
+    <script>
+      // Anti-flash inline script: executes synchronously before render
+      (function () {
+        try {
+          var saved = localStorage.getItem("theme");
+          var theme = saved === "light" ? "light" : "dark"; // dark mode is default
+          if (theme === "dark") {
+            document.documentElement.classList.add("dark");
+            document.documentElement.classList.remove("light");
+          } else {
+            document.documentElement.classList.add("light");
+            document.documentElement.classList.remove("dark");
+          }
+          document.documentElement.setAttribute("data-theme", theme);
+        } catch (e) {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        darkMode: "class",
+      };
+    </script>
     <link rel="stylesheet" href="styles.css" />
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   </head>
-  <body class="bg-[#0f172a] text-white antialiased">
+  <body class="bg-slate-50 dark:bg-[#0f172a] text-slate-900 dark:text-white antialiased selection:bg-cyan-500 selection:text-white transition-colors duration-200">
     <div id="root">
       <div id="boot" class="min-h-screen flex flex-col items-center justify-center gap-3 text-slate-400">
-        <div class="w-10 h-10 border-4 border-slate-700 border-t-cyan-400 rounded-full animate-spin"></div>
-        <p class="text-sm">Loading Discovery Engine…</p>
+        <div class="w-10 h-10 border-4 border-slate-300 dark:border-slate-700 border-t-cyan-500 rounded-full animate-spin"></div>
+        <p class="text-sm text-slate-600 dark:text-slate-400">Loading Discovery Engine…</p>
       </div>
     </div>
     <script>
@@ -24,9 +48,9 @@
         if (boot) {
           boot.innerHTML =
             '<div class="max-w-md text-center space-y-3 px-6">' +
-            '<p class="text-white font-semibold">UI failed to boot</p>' +
-            '<p class="text-sm text-slate-400">Browsers block external Babel scripts on the <code>file://</code> protocol. Serve the app instead:</p>' +
-            '<code class="block bg-slate-800 rounded-lg px-4 py-2 text-cyan-300">http://localhost:8000/ui</code>' +
+            '<p class="font-semibold text-slate-900 dark:text-white">UI failed to boot</p>' +
+            '<p class="text-sm text-slate-600 dark:text-slate-400">Browsers block external Babel scripts on the <code>file://</code> protocol. Serve the app instead:</p>' +
+            '<code class="block bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-4 py-2 text-cyan-700 dark:text-cyan-300 font-mono text-sm">http://localhost:8000/ui</code>' +
             "</div>";
         }
       }, 5000);
