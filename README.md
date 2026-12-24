@@ -139,7 +139,7 @@ docker-compose up --build
 | Method | Path | Description |
 |---|---|---|
 | POST | `/recommend` | Personalized recommendations (contexts: `home_feed`, `search`, `complete_look`) |
-| POST | `/session/{id}/click` | Record a click; advances simulated session age +30 s and re-classifies intent |
+| POST | `/session/{id}/click` | Record a click (kept only with consent); advances simulated session age +30 s and re-classifies intent |
 | POST | `/session/{id}/consent` | Grant/deny data consent (`{"granted": true}`) |
 | GET | `/session/{id}` | Fetch session state (404 if unknown) |
 | GET | `/products/{id}` | Fetch a single product (404 if unknown) |

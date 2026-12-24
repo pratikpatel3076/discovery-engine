@@ -262,7 +262,11 @@ class RecommendationEngine:
         retrieval_vector = None
         candidate_ids: List[str] = []
 
-        if cold_start:
+        if request.context == "search" and request.query:
+            retrieval_vector = get_sentence_model().encode(request.query)
+            candidate_ids = store.cosine_search(retrieval_vector, top_k=30)
+            model_used = "semantic_search"
+        elif cold_start:
             if not click_history:
                 model_used = "popularity_fallback"
                 candidate_ids = store.get_popular(top_k=30)
@@ -279,10 +283,6 @@ class RecommendationEngine:
                 else:
                     model_used = "popularity_fallback"
                     candidate_ids = store.get_popular(top_k=30)
-        elif request.context == "search" and request.query:
-            retrieval_vector = get_sentence_model().encode(request.query)
-            candidate_ids = store.cosine_search(retrieval_vector, top_k=30)
-            model_used = "semantic_search"
         elif request.context == "complete_look" and request.product_id:
             if not store.has_product(request.product_id):
                 raise KeyError(request.product_id)
@@ -337,7 +337,7 @@ class RecommendationEngine:
         filtered = self.diversity_filter.filter(candidate_products, max_fraction=0.35)
 
         pre_slice_ids = {product.product_id for product in filtered[:top_k]}
-        slice_cap = math.floor(top_k * 0.35)
+        slice_cap = max(1, math.floor(top_k * 0.35))
         selected: List[Product] = []
         slice_counts: Counter = Counter()
         for product in filtered:
@@ -346,6 +346,22 @@ class RecommendationEngine:
             if slice_counts[product.category] < slice_cap:
                 slice_counts[product.category] += 1
                 selected.append(product)
+        if len(selected) < top_k:
+            # The cap left gaps: fill them with the next best items from other categories.
+            everything = len(store.products)
+            more = (
+                store.cosine_search(retrieval_vector, top_k=everything)
+                if retrieval_vector is not None
+                else store.get_popular(top_k=everything)
+            )
+            used = {product.product_id for product in selected} | {request.product_id}
+            for pid in more:
+                if len(selected) >= top_k:
+                    break
+                category = store.products[pid]["category"]
+                if pid not in used and slice_counts[category] < slice_cap:
+                    slice_counts[category] += 1
+                    selected.append(store.get_product(pid))
         for product in selected:
             if product.product_id not in pre_slice_ids:
                 product.diversity_reranked = True

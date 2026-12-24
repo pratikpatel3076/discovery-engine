@@ -31,7 +31,7 @@ async def recommend(request: RecommendationRequest):
     started = time.perf_counter()
     session_store = get_session_store()
     session = session_store.get_or_create(request.session_id)
-    if request.user_id:
+    if request.user_id and session.consent_granted:
         session.user_id = request.user_id
         session_store.update(session)
     try:
@@ -59,14 +59,17 @@ async def record_click(session_id: str, event: ClickEvent):
         raise HTTPException(
             status_code=404, detail=f"Product {event.product_id} not found"
         )
-    session = get_session_store().add_click(session_id, event.product_id, store)
-    return session
+    session = get_session_store().get_or_create(session_id)
+    if not session.consent_granted:
+        return session
+    return get_session_store().add_click(session_id, event.product_id, store)
 
 
 @router.post("/session/{session_id}/consent", response_model=UserSession)
 async def update_consent(session_id: str, payload: ConsentRequest):
     session_store = get_session_store()
-    session = session_store.get_or_create(session_id)
+    # Withdrawing consent also erases what was stored with it.
+    session = session_store.get_or_create(session_id) if payload.granted else UserSession(session_id=session_id)
     session.consent_granted = payload.granted
     session_store.update(session)
     return session
